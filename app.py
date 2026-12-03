@@ -66,6 +66,9 @@ Q8_DETAIL_ITEMS = [
     ("Q8_9", "9) 공인/휴대폰 인증"),
 ]
 
+# 그래프 위 도구 버튼(확대·저장 등)을 숨겨 범례와 겹치지 않게 함
+CHART_CONFIG = {"displayModeBar": False}
+
 # 통일 색상 팔레트
 COLOR_GENERAL = "#2563EB"      # 일반국민
 COLOR_ELDERLY = "#EF4444"      # 고령층
@@ -405,7 +408,7 @@ def draw_graph2(summary_df, region_order):
     fig.update_layout(
         barmode="group",
         height=620,
-        xaxis=dict(range=[0, 115], title="생활 활용능력 (%)"),
+        xaxis=dict(range=[0, 125], title="생활 활용능력 (%)"),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
         margin=dict(l=10, r=20, t=40, b=20),
         uniformtext_minsize=8,
@@ -426,10 +429,11 @@ def draw_graph3(summary_df, region_order):
         customdata=summary_df["고령층_표본수"],
         hovertemplate="%{y}<br>들어본 적 없다: %{x:.1f}%<br>고령층 표본 수: %{customdata}명<extra></extra>",
         name="들어본 적 없다",
+        cliponaxis=False,
     ))
     fig.update_layout(
         height=620,
-        xaxis=dict(range=[0, 110], title="'들어본 적 없다' 비율 (%)"),
+        xaxis=dict(range=[0, 118], title="'들어본 적 없다' 비율 (%)"),
         margin=dict(l=10, r=20, t=40, b=20),
         showlegend=False,
     )
@@ -500,10 +504,12 @@ def draw_graph4(summary_df, national_skill, national_never_heard):
             font=dict(size=12, color=QUADRANT_COLORS[label]),
         )
 
+    x_min, x_max = plot_df["고령층_활용능력"].min(), plot_df["고령층_활용능력"].max()
+    y_min, y_max = plot_df["들어본적없다_비율"].min(), plot_df["들어본적없다_비율"].max()
     fig.update_layout(
-        height=560,
-        xaxis=dict(title="고령층 생활 활용능력 (%)"),
-        yaxis=dict(title="정보화교육 '들어본 적 없다' 비율 (%)"),
+        height=580,
+        xaxis=dict(title="고령층 생활 활용능력 (%)", range=[x_min - 3, x_max + 3]),
+        yaxis=dict(title="정보화교육 '들어본 적 없다' 비율 (%)", range=[y_min - 6, y_max + 9]),
         legend=dict(title="", orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
         margin=dict(l=20, r=20, t=50, b=20),
     )
@@ -545,6 +551,13 @@ def main():
         st.sidebar.caption("디지털 교육이 시급한 지역 순으로 정렬합니다.")
     else:
         st.sidebar.caption("교육 정보가 닿지 않는 지역('들어본 적 없다' 비율 높은 순)으로 정렬합니다.")
+
+    # 자료 출처
+    st.sidebar.divider()
+    st.sidebar.subheader("자료 출처")
+    st.sidebar.caption(
+        "한국지능정보사회진흥원, 「2025년 디지털정보격차 실태조사」 원자료 (공공데이터포털)"
+    )
 
     # 두 파일이 모두 업로드되지 않으면 안내 후 중단 (그래프 미출력)
     if general_file is None or elderly_file is None:
@@ -619,12 +632,12 @@ def main():
 
     with left_col1:
         st.subheader("일반국민 vs 고령층 비교")
-        st.plotly_chart(draw_graph1_comparison(sec1_data["df_comp"]), use_container_width=True)
+        st.plotly_chart(draw_graph1_comparison(sec1_data["df_comp"]), use_container_width=True, config=CHART_CONFIG)
         st.caption("일반국민 표본에는 고령층(만 50세 이상) 응답자도 포함되어 있습니다.")
 
     with right_col1:
         st.subheader("고령층 연령대별 비교 (50대·60대·70대 이상)")
-        st.plotly_chart(draw_graph1_age(sec1_data["df_age"]), use_container_width=True)
+        st.plotly_chart(draw_graph1_age(sec1_data["df_age"]), use_container_width=True, config=CHART_CONFIG)
         st.caption(
             "연령대가 높아질수록 스마트폰 보유율 대비 이용능력·생활활용·키오스크·AI 경험 격차가 커집니다."
         )
@@ -637,12 +650,14 @@ def main():
             st.plotly_chart(
                 draw_detail_bar(sec1_data["df_q7_sub"], COLOR_GENERAL),
                 use_container_width=True,
+                config=CHART_CONFIG,
             )
         with c2:
             st.markdown("**[문8] 생활 활용 능력 세부 현황 (고령층)**")
             st.plotly_chart(
                 draw_detail_bar(sec1_data["df_q8_sub"], COLOR_NEVER_HEARD),
                 use_container_width=True,
+                config=CHART_CONFIG,
             )
 
     st.divider()
@@ -655,12 +670,12 @@ def main():
 
     with left_col2:
         st.subheader("지역별 생활 활용능력 (일반국민 vs 고령층)")
-        st.plotly_chart(draw_graph2(summary_df, region_order), use_container_width=True)
+        st.plotly_chart(draw_graph2(summary_df, region_order), use_container_width=True, config=CHART_CONFIG)
         st.caption("일반국민 표본에는 고령층(만 50세 이상) 응답자도 포함되어 있습니다.")
 
     with right_col2:
         st.subheader("지역별 고령층 정보화교육 '들어본 적 없다' 비율")
-        st.plotly_chart(draw_graph3(summary_df, region_order), use_container_width=True)
+        st.plotly_chart(draw_graph3(summary_df, region_order), use_container_width=True, config=CHART_CONFIG)
 
     st.divider()
 
@@ -669,7 +684,7 @@ def main():
     # --------------------------------------------------------------------------
     st.header("3. 교육 우선 지원 지역 도출")
     fig4, quadrant_df = draw_graph4(summary_df, national_skill, national_never_heard)
-    st.plotly_chart(fig4, use_container_width=True)
+    st.plotly_chart(fig4, use_container_width=True, config=CHART_CONFIG)
 
     blind_spots = (
         quadrant_df[quadrant_df["구역"] == "교육 사각지대 (최우선 지원)"]
